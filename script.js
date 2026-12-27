@@ -6,12 +6,42 @@
   const ABSENT_TAG = ' (tidak hadir)';
   const COOLDOWN_MS = 4000;
   const MAX_TOASTS = 3;
-  const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
   const TOAST_ICONS = { ok: '✓', err: '×', warn: '!', info: 'i' };
+
+  const UPACARA_ROLES = [
+    { key: 'protokol', label: 'Protokol', rule: 'cewe' },
+    { key: 'uud', label: 'UUD', rule: 'bebas' },
+    { key: 'janji', label: 'Janji Pelajar', rule: 'bebas' },
+    { key: 'doa', label: 'Doa', rule: 'cowo' },
+    { key: 'pancasila', label: 'Pancasila', rule: 'cowo' },
+    { key: 'pemimpin', label: 'Pemimpin Upacara', rule: 'cowo' },
+    { key: 'pleton1', label: 'Pleton 1', rule: 'pleton' },
+    { key: 'pleton2', label: 'Pleton 2', rule: 'pleton' },
+    { key: 'pleton3', label: 'Pleton 3', rule: 'pleton' },
+    { key: 'drigen', label: 'Drigen', rule: 'cewe' }
+  ];
 
   const $ = (id) => document.getElementById(id);
   const activeCooldowns = new WeakSet();
   let savedDocTitle = null;
+
+  // Kapitalkan huruf depan tiap kata agar nama rapi
+  function titleCase(str) {
+    return String(str || '')
+      .trim()
+      .replace(/\s+/g, ' ')
+      .replace(/\b\p{L}/gu, (c) => c.toUpperCase());
+  }
+
+  function formatUpacaraDate(dateStr) {
+    if (!dateStr) return 'HARI, TANGGAL BULAN TAHUN';
+    const d = new Date(dateStr + 'T00:00:00');
+    if (isNaN(d.getTime())) return 'HARI, TANGGAL BULAN TAHUN';
+    const hari = d.toLocaleDateString('id-ID', { weekday: 'long' });
+    const tgl = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    return (hari + ', ' + tgl).toUpperCase();
+  }
 
   // <SOLVER>
   function rndInt(max) {
@@ -47,7 +77,7 @@
   }
 
   function emptyHist() {
-    return { pairs: {}, groups: {}, tasks: {}, rounds: 0 };
+    return { pairs: {}, groups: {}, tasks: {}, leaders: {}, rounds: 0 };
   }
 
   function solveGroups(names, k, hist, sepPairs, budgetMs, absentSet) {
@@ -153,6 +183,21 @@
     ));
   }
 
+  // Pilih ketua kelompok secara acak dari siswa hadir dengan riwayat ketua paling sedikit
+  function pickLeader(group, hist, absentSet) {
+    const present = group.filter((name) => !absentSet.has(name.toLowerCase()));
+    if (!present.length) return null;
+
+    const leaders = (hist && hist.leaders) || {};
+    let minCount = Infinity;
+    for (const name of present) {
+      const c = leaders[name] || 0;
+      if (c < minCount) minCount = c;
+    }
+    const candidates = present.filter((name) => (leaders[name] || 0) === minCount);
+    return candidates[rndInt(candidates.length)];
+  }
+
   function analyze(groups, hist, absentSet) {
     let repPairs = 0;
     let totalPairs = 0;
@@ -185,7 +230,15 @@
     hari: ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'],
     tugas: '',
     pisah: '',
-    hist: { kelompok: emptyHist(), piket: emptyHist() }
+    upacaraKelas: '',
+    upacaraTanggal: '',
+    namaCowo: '',
+    namaCewe: '',
+    pletonRule: 'campur',
+    upacaraPembina: '',
+    upacaraLagu: '',
+    upacaraLinkLagu: '',
+    hist: { kelompok: emptyHist(), piket: emptyHist(), upacara: emptyHist() }
   });
 
   let state = defaultState();
@@ -214,19 +267,27 @@
     if (!obj || typeof obj !== 'object') return d;
     const s = Object.assign(d, obj);
     s.nilai = Math.max(1, Math.min(50, parseInt(s.nilai, 10) || 6));
-    s.mode = s.mode === 'piket' ? 'piket' : 'kelompok';
+    s.mode = ['kelompok', 'piket', 'upacara'].includes(s.mode) ? s.mode : 'kelompok';
+    s.pletonRule = ['campur', 'cowo', 'cewe'].includes(s.pletonRule) ? s.pletonRule : 'campur';
     s.by = s.by === 'isi' ? 'isi' : 'jumlah';
     s.hari = Array.isArray(s.hari) ? s.hari.filter((h) => HARI.includes(h)) : d.hari;
-    for (const m of ['kelompok', 'piket']) {
+    for (const m of ['kelompok', 'piket', 'upacara']) {
       const h = (obj.hist && obj.hist[m]) || {};
       s.hist[m] = {
         pairs: h.pairs && typeof h.pairs === 'object' ? h.pairs : {},
         groups: h.groups && typeof h.groups === 'object' ? h.groups : {},
         tasks: h.tasks && typeof h.tasks === 'object' ? h.tasks : {},
+        leaders: h.leaders && typeof h.leaders === 'object' ? h.leaders : {},
         rounds: Number(h.rounds) || 0
       };
     }
-    for (const f of ['judul', 'nama', 'absen', 'tugas', 'pisah']) s[f] = String(s[f] || '');
+    for (const f of [
+      'judul', 'nama', 'absen', 'tugas', 'pisah',
+      'upacaraKelas', 'upacaraTanggal', 'namaCowo', 'namaCewe',
+      'upacaraPembina', 'upacaraLagu', 'upacaraLinkLagu'
+    ]) {
+      s[f] = String(s[f] || '');
+    }
     return s;
   }
 
@@ -370,7 +431,7 @@
 
   // ===== Helper Teks & Daftar Nama =====
   function lines(text) {
-    return text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    return String(text || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   }
 
   function uniqueNames(list) {
@@ -386,7 +447,7 @@
     return { out, dup };
   }
 
-  // BARU: Pecah baris menjadi nama asli dan alasan izin/sakit (kalau ada)
+  // Pecah baris menjadi nama asli dan alasan izin/sakit (kalau ada)
   function parseAbsentEntry(raw) {
     // Format kutip: Budi "izin" atau Citra “ga enak badan”
     const mQuote = raw.match(/^(.+?)\s+["“”'](.+?)["“”']$/);
@@ -404,12 +465,12 @@
     return { name: raw.trim(), reason: '' };
   }
 
-  // DIUBAH: Masukkan nama tidak hadir ke daftar (walau tidak ada di "Daftar nama") & simpan alasannya
+  // Masukkan nama tidak hadir ke daftar (walau tidak ada di "Daftar nama") & simpan alasannya
   function getRoster() {
     const all = uniqueNames(lines($('nama').value));
     const seen = new Set(all.out.map((n) => n.toLowerCase()));
     const absentSet = new Set();
-    const absentReasons = new Map(); // tempat nyimpan alasan tiap siswa
+    const absentReasons = new Map();
 
     for (const raw of lines($('absen').value)) {
       const { name, reason } = parseAbsentEntry(raw);
@@ -448,26 +509,50 @@
     state.tugas = $('tugas').value;
     state.pisah = $('pisah').value;
     state.hari = HARI.filter((h) => $('hari-' + h).checked);
+
+    state.upacaraKelas = $('upacara-kelas').value.trim();
+    state.upacaraTanggal = $('upacara-tanggal').value;
+    state.namaCowo = $('nama-cowo').value;
+    state.namaCewe = $('nama-cewe').value;
+    const pr = document.querySelector('input[name="pleton-rule"]:checked');
+    state.pletonRule = pr ? pr.value : 'campur';
+    state.upacaraPembina = $('upacara-pembina').value.trim();
+    state.upacaraLagu = $('upacara-lagu').value.trim();
+    state.upacaraLinkLagu = $('upacara-link-lagu').value.trim();
   }
 
   function writeForm() {
     $('judul').value = state.judul;
     $('nama').value = state.nama;
     $('absen').value = state.absen;
-    document.querySelector('input[name="mode"][value="' + state.mode + '"]').checked = true;
+    const modeRadio = document.querySelector('input[name="mode"][value="' + state.mode + '"]');
+    if (modeRadio) modeRadio.checked = true;
     document.querySelector('input[name="by"][value="' + state.by + '"]').checked = true;
     $('nilai').value = state.nilai;
     $('tugas').value = state.tugas;
     $('pisah').value = state.pisah;
     HARI.forEach((h) => { $('hari-' + h).checked = state.hari.includes(h); });
+
+    $('upacara-kelas').value = state.upacaraKelas;
+    $('upacara-tanggal').value = state.upacaraTanggal;
+    $('nama-cowo').value = state.namaCowo;
+    $('nama-cewe').value = state.namaCewe;
+    const pr = document.querySelector('input[name="pleton-rule"][value="' + state.pletonRule + '"]');
+    if (pr) pr.checked = true;
+    $('upacara-pembina').value = state.upacaraPembina;
+    $('upacara-lagu').value = state.upacaraLagu;
+    $('upacara-link-lagu').value = state.upacaraLinkLagu;
+
     toggleMode();
     updateInfo();
   }
 
   function toggleMode() {
-    const piket = document.querySelector('input[name="mode"]:checked').value === 'piket';
-    $('opsi-kelompok').hidden = piket;
-    $('opsi-piket').hidden = !piket;
+    const mode = document.querySelector('input[name="mode"]:checked').value;
+    $('wrap-umum').hidden = mode === 'upacara';
+    $('opsi-kelompok').hidden = mode !== 'kelompok';
+    $('opsi-piket').hidden = mode !== 'piket';
+    $('opsi-upacara').hidden = mode !== 'upacara';
   }
 
   function updateInfo() {
@@ -477,9 +562,18 @@
     if (r.dup.length) t += '. Nama ganda diabaikan: ' + r.dup.join(', ');
     $('info-nama').textContent = t;
 
+    const cowo = uniqueNames(lines($('nama-cowo').value).map(titleCase)).out;
+    const cewe = uniqueNames(lines($('nama-cewe').value).map(titleCase)).out;
+    $('info-cowo').textContent = cowo.length + ' cowo';
+    $('info-cewe').textContent = cewe.length + ' cewe';
+
     const h = state.hist[state.mode];
-    const np = Object.keys(h.pairs).length;
-    $('info-riwayat').textContent = 'Mode ' + state.mode + ': ' + h.rounds + ' putaran terkunci, ' + np + ' pasangan tercatat.';
+    if (state.mode === 'upacara') {
+      $('info-riwayat').textContent = 'Mode upacara: ' + h.rounds + ' putaran terkunci.';
+    } else {
+      const np = Object.keys(h.pairs).length;
+      $('info-riwayat').textContent = 'Mode ' + state.mode + ': ' + h.rounds + ' putaran terkunci, ' + np + ' pasangan tercatat.';
+    }
   }
 
   function parseSeparate(names) {
@@ -509,9 +603,89 @@
     readForm();
     saveState();
 
+    const hist = state.hist[state.mode];
+
+    // Mode khusus: Petugas Upacara
+    if (state.mode === 'upacara') {
+      const cowoPool = uniqueNames(lines($('nama-cowo').value).map(titleCase)).out;
+      const cewePool = uniqueNames(lines($('nama-cewe').value).map(titleCase)).out;
+
+      const minCowo = 3 + (state.pletonRule === 'cowo' ? 3 : 0);
+      const minCewe = 2 + (state.pletonRule === 'cewe' ? 3 : 0);
+
+      if (cowoPool.length < minCowo) {
+        showToast('Minimal butuh ' + minCowo + ' nama cowo untuk aturan ini.', 'err');
+        return;
+      }
+      if (cewePool.length < minCewe) {
+        showToast('Minimal butuh ' + minCewe + ' nama cewe untuk aturan ini.', 'err');
+        return;
+      }
+      if (cowoPool.length + cewePool.length < 10) {
+        showToast('Total nama cowo + cewe minimal 10 orang untuk mengisi semua petugas.', 'err');
+        return;
+      }
+
+      const used = new Set();
+      const pickFrom = (pool, roleKey) => {
+        const avail = pool.filter((n) => !used.has(n.toLowerCase()));
+        if (!avail.length) return '';
+        let minC = Infinity;
+        for (const n of avail) {
+          const c = (hist.tasks && hist.tasks[n + SEP + roleKey]) || 0;
+          if (c < minC) minC = c;
+        }
+        const cand = avail.filter((n) => ((hist.tasks && hist.tasks[n + SEP + roleKey]) || 0) === minC);
+        const picked = cand[rndInt(cand.length)];
+        used.add(picked.toLowerCase());
+        return picked;
+      };
+
+      const resultMap = {};
+      const resolved = UPACARA_ROLES.map((r) => ({
+        key: r.key,
+        label: r.label,
+        eff: r.rule === 'pleton' ? state.pletonRule : r.rule
+      }));
+
+      // Isi petugas wajib gender dulu agar tidak terambil oleh posisi bebas
+      for (const r of resolved) {
+        if (r.eff === 'cowo') resultMap[r.key] = pickFrom(cowoPool, r.key);
+        else if (r.eff === 'cewe') resultMap[r.key] = pickFrom(cewePool, r.key);
+      }
+
+      const mixedPool = cowoPool.concat(cewePool);
+      for (const r of resolved) {
+        if (r.eff === 'bebas' || r.eff === 'campur') {
+          resultMap[r.key] = pickFrom(mixedPool, r.key);
+        }
+      }
+
+      const upacaraItems = resolved.map((r) => ({
+        key: r.key,
+        label: r.label,
+        name: resultMap[r.key] || '-'
+      }));
+
+      preview = {
+        mode: 'upacara',
+        upacaraItems,
+        kelas: state.upacaraKelas ? state.upacaraKelas.toUpperCase() : 'KELAS',
+        tanggal: state.upacaraTanggal,
+        pembina: titleCase(state.upacaraPembina),
+        lagu: state.upacaraLagu,
+        linkLagu: state.upacaraLinkLagu,
+        pletonRule: state.pletonRule,
+        title: state.judul || 'Petugas Upacara'
+      };
+
+      render();
+      showToast('Susunan petugas upacara siap. Tekan "Kunci hasil" untuk menyimpan riwayat.', 'ok');
+      return;
+    }
+
     const roster = getRoster();
     const allNames = roster.all;
-    const hist = state.hist[state.mode];
     const sep = parseSeparate(allNames);
     let k;
     let days = [];
@@ -542,37 +716,51 @@
 
     return new Promise((resolve) => {
       setTimeout(() => {
-        const res = solveGroups(allNames, k, hist, sep, 600, roster.absentSet);
-        const stat = analyze(res.groups, hist, roster.absentSet);
-        const sepViolation = sep.some(([a, b]) => res.groups.some((g) => g.includes(a) && g.includes(b)));
+        try {
+          const res = solveGroups(allNames, k, hist, sep, 600, roster.absentSet);
+          const stat = analyze(res.groups, hist, roster.absentSet);
+          const sepViolation = sep.some(([a, b]) => res.groups.some((g) => g.includes(a) && g.includes(b)));
 
-        let detail = null;
-        if (state.mode === 'piket') {
           const tasks = lines($('tugas').value);
-          detail = res.groups.map((g) => assignTasks(g, tasks, hist, roster.absentSet));
+          let detail = null;
+          if (state.mode === 'piket') {
+            detail = res.groups.map((g) => assignTasks(g, tasks, hist, roster.absentSet));
+          } else {
+            detail = res.groups.map((g) => {
+              const leader = pickLeader(g, hist, roster.absentSet);
+              const items = assignTasks(g, tasks, hist, roster.absentSet);
+              // Taruh ketua di urutan paling atas
+              items.sort((a, b) => (a.name === leader ? -1 : b.name === leader ? 1 : 0));
+              return items.map((p) => Object.assign(p, { leader: p.name === leader }));
+            });
+          }
+
+          preview = {
+            mode: state.mode,
+            groups: res.groups,
+            days,
+            detail,
+            stat,
+            sepViolation,
+            title: state.judul,
+            absentSet: new Set(roster.absentSet),
+            absentReasons: new Map(roster.absentReasons),
+            absentCount: roster.absent.length
+          };
+
+          render();
+
+          if (sepViolation) {
+            showToast('Satu aturan "jangan disatukan" tidak bisa dipenuhi dengan pembagian ini.', 'warn', 4000);
+          } else {
+            showToast('Pratinjau siap. Tekan "Kunci hasil" untuk menyimpan ke riwayat.', 'ok');
+          }
+        } catch (err) {
+          console.error('Kesalahan saat mengacak:', err);
+          showToast('Terjadi kesalahan saat mengacak.', 'err');
+        } finally {
+          resolve();
         }
-
-        preview = {
-          mode: state.mode,
-          groups: res.groups,
-          days,
-          detail,
-          stat,
-          sepViolation,
-          title: state.judul,
-          absentSet: new Set(roster.absentSet),
-          absentReasons: new Map(roster.absentReasons), // snapshot alasan saat Acak
-          absentCount: roster.absent.length
-        };
-
-        render();
-
-        if (sepViolation) {
-          showToast('Satu aturan "jangan disatukan" tidak bisa dipenuhi dengan pembagian ini.', 'warn', 4000);
-        } else {
-          showToast('Pratinjau siap. Tekan "Kunci hasil" untuk menyimpan ke riwayat.', 'ok');
-        }
-        resolve();
       }, 20);
     });
   }
@@ -586,7 +774,7 @@
   }
 
   function pdfFilename() {
-    const base = (preview.title || (preview.mode === 'piket' ? 'Jadwal Piket' : 'Pembagian Kelompok'))
+    const base = (preview.title || (preview.mode === 'piket' ? 'Jadwal Piket' : preview.mode === 'upacara' ? 'Petugas Upacara' : 'Pembagian Kelompok'))
       .replace(/[\\/:*?"<>|]/g, '')
       .trim()
       .replace(/\s+/g, '-');
@@ -623,6 +811,54 @@
       st.appendChild(c);
     };
 
+    if (preview.mode === 'upacara') {
+      chip('10 petugas');
+      chip('Pleton: ' + (preview.pletonRule === 'campur' ? 'Campur' : preview.pletonRule === 'cowo' ? 'Full Cowo' : 'Full Cewe'));
+
+      $('judul-cetak').textContent = formatUpacaraDate(preview.tanggal);
+      $('tanggal-cetak').textContent = preview.kelas;
+
+      const card = document.createElement('div');
+      card.className = 'card upacara-card';
+
+      const h = document.createElement('h4');
+      h.textContent = formatUpacaraDate(preview.tanggal) + ' — ' + preview.kelas;
+      card.appendChild(h);
+
+      const ul = document.createElement('ul');
+      ul.className = 'upacara-list';
+      preview.upacaraItems.forEach((item) => {
+        const li = document.createElement('li');
+        const rl = document.createElement('span');
+        rl.className = 'upacara-role';
+        rl.textContent = item.label + ' : ';
+        li.appendChild(rl);
+        li.appendChild(document.createTextNode(item.name));
+        ul.appendChild(li);
+      });
+      card.appendChild(ul);
+
+      const meta = document.createElement('div');
+      meta.className = 'upacara-meta';
+
+      const pPembina = document.createElement('p');
+      pPembina.textContent = 'Pembina Upacara : ' + (preview.pembina || '');
+      meta.appendChild(pPembina);
+
+      const pLagu = document.createElement('p');
+      const laguText = preview.lagu || '';
+      pLagu.textContent = 'Lagu Wajib Nasional : ' + laguText + (preview.linkLagu ? ' (' + preview.linkLagu + ')' : '');
+      meta.appendChild(pLagu);
+
+      card.appendChild(meta);
+      box.appendChild(card);
+
+      $('aksi').hidden = false;
+      $('detail-wa').hidden = false;
+      $('teks-wa').textContent = waText();
+      return;
+    }
+
     const s = preview.stat;
     chip(preview.groups.length + (preview.mode === 'piket' ? ' hari' : ' kelompok'));
     if (preview.absentCount > 0) chip(preview.absentCount + ' tidak hadir');
@@ -641,8 +877,6 @@
 
     $('judul-cetak').textContent = preview.title || (preview.mode === 'piket' ? 'Jadwal Piket' : 'Pembagian Kelompok');
     $('tanggal-cetak').textContent = dateText();
-
-    const isAbsent = (name) => preview.absentSet.has(name.toLowerCase());
 
     preview.groups.forEach((g, i) => {
       const card = document.createElement('div');
@@ -675,13 +909,26 @@
           list.appendChild(li);
         });
       } else {
-        g.forEach((n) => {
+        preview.detail[i].forEach((p) => {
           const li = document.createElement('li');
-          if (isAbsent(n)) {
+          if (p.absent) {
             li.className = 'absent';
-            li.textContent = n + absentLabel(n);
+            li.textContent = p.name + absentLabel(p.name);
           } else {
-            li.textContent = n;
+            if (p.leader) li.classList.add('leader');
+            li.textContent = p.leader ? p.name + ' ' : p.name;
+            if (p.leader) {
+              const badge = document.createElement('span');
+              badge.className = 'leader-badge';
+              badge.textContent = 'Ketua';
+              li.appendChild(badge);
+            }
+            if (p.task) {
+              const sp = document.createElement('span');
+              sp.className = 'task';
+              sp.textContent = ' - ' + p.task;
+              li.appendChild(sp);
+            }
           }
           list.appendChild(li);
         });
@@ -697,9 +944,26 @@
   }
 
   function waText() {
+    if (preview.mode === 'upacara') {
+      const out = [];
+      out.push('*' + formatUpacaraDate(preview.tanggal) + '*');
+      out.push('(*' + preview.kelas + '*)');
+      out.push('');
+      out.push('*PETUGAS UPACARA HARI SENIN*');
+      preview.upacaraItems.forEach((item) => {
+        out.push(item.label + ' : ' + item.name);
+      });
+      out.push('');
+      out.push('Pembina Upacara : ' + (preview.pembina || ''));
+      out.push('Lagu Wajib Nasional : ' + (preview.lagu || ''));
+      if (preview.linkLagu) {
+        out.push(preview.linkLagu);
+      }
+      return out.join('\n').trim();
+    }
+
     const out = [];
     const title = (preview.title || (preview.mode === 'piket' ? 'Jadwal Piket' : 'Pembagian Kelompok')).toUpperCase();
-    const isAbsent = (name) => preview.absentSet.has(name.toLowerCase());
 
     out.push('*' + title + '*');
     out.push('_' + dateText() + '_');
@@ -713,8 +977,14 @@
           else out.push('• ' + p.name + (p.task ? ' - ' + p.task : ''));
         });
       } else {
-        g.forEach((n, j) => {
-          out.push((j + 1) + '. ' + n + (isAbsent(n) ? absentLabel(n) : ''));
+        preview.detail[i].forEach((p, j) => {
+          if (p.absent) {
+            out.push((j + 1) + '. ' + p.name + absentLabel(p.name));
+          } else {
+            const tag = p.leader ? ' *(Ketua)*' : '';
+            const tsk = p.task ? ' - ' + p.task : '';
+            out.push((j + 1) + '. ' + p.name + tag + tsk);
+          }
         });
       }
       out.push('');
@@ -731,11 +1001,32 @@
     }
 
     const h = state.hist[preview.mode];
+    if (!h.tasks) h.tasks = {};
+    if (!h.leaders) h.leaders = {};
+
+    if (preview.mode === 'upacara') {
+      preview.upacaraItems.forEach((item) => {
+        if (item.name && item.name !== '-') {
+          const key = item.name + SEP + item.key;
+          h.tasks[key] = (h.tasks[key] || 0) + 1;
+        }
+      });
+      h.rounds++;
+      saveState();
+      updateInfo();
+      showToast('Susunan petugas upacara dikunci dan masuk riwayat.', 'ok');
+      preview = null;
+      $('aksi').hidden = true;
+      $('detail-wa').hidden = true;
+      $('statistik').textContent = '';
+      return;
+    }
+
     const isAbsent = (name) => preview.absentSet.has(name.toLowerCase());
     let hasPresent = false;
 
     preview.groups.forEach((g, i) => {
-      // Hanya siswa hadir yang masuk ke riwayat pasangan, kelompok utuh, dan tugas
+      // Hanya siswa hadir yang masuk ke riwayat pasangan, kelompok utuh, tugas, dan ketua
       const present = g.filter((n) => !isAbsent(n));
       if (present.length > 0) hasPresent = true;
 
@@ -751,9 +1042,14 @@
       }
       if (preview.detail) {
         preview.detail[i].forEach((p) => {
-          if (p.absent || !p.task) return;
-          const key = p.name + SEP + p.task;
-          h.tasks[key] = (h.tasks[key] || 0) + 1;
+          if (p.absent) return;
+          if (p.task) {
+            const key = p.name + SEP + p.task;
+            h.tasks[key] = (h.tasks[key] || 0) + 1;
+          }
+          if (preview.mode === 'kelompok' && p.leader) {
+            h.leaders[p.name] = (h.leaders[p.name] || 0) + 1;
+          }
         });
       }
     });
@@ -813,7 +1109,7 @@
       return;
     }
     const text = waText();
-    const url = 'https://chat.whatsapp.com' + encodeURIComponent(text);
+    const url = 'https://wa.me/?text=' + encodeURIComponent(text);
     if (url.length > 6000) {
       await copyText(text);
       showToast('Teks terlalu panjang untuk tautan WhatsApp, jadi sudah disalin. Tempel manual di grup.', 'err');
@@ -887,8 +1183,17 @@
     document.querySelectorAll('input[name="by"]').forEach((r) => {
       r.addEventListener('change', () => { readForm(); saveState(); });
     });
-    ['nama', 'absen'].forEach((id) => $(id).addEventListener('input', updateInfo));
-    ['judul', 'nama', 'absen', 'tugas', 'pisah', 'nilai'].forEach((id) => {
+    document.querySelectorAll('input[name="pleton-rule"]').forEach((r) => {
+      r.addEventListener('change', () => { readForm(); saveState(); });
+    });
+    ['nama', 'absen', 'nama-cowo', 'nama-cewe'].forEach((id) => {
+      $(id).addEventListener('input', updateInfo);
+    });
+    [
+      'judul', 'nama', 'absen', 'tugas', 'pisah', 'nilai',
+      'upacara-kelas', 'upacara-tanggal', 'nama-cowo', 'nama-cewe',
+      'upacara-pembina', 'upacara-lagu', 'upacara-link-lagu'
+    ].forEach((id) => {
       $(id).addEventListener('change', () => { readForm(); saveState(); });
     });
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pengacak Kelompok &amp; Piket Kelas</title>
+  <title>Group Creator</title>
   <!-- Favicon memakai logo resmi CDN -->
   <link rel="icon" type="image/png" href="https://adjiatmajaya.github.io/assets/logo-jaya-icon.png">
   <link rel="apple-touch-icon" href="https://adjiatmajaya.github.io/assets/logo-jaya-icon.png">
@@ -47,9 +47,25 @@
   <!-- Hero header ala Calculator UMKM -->
   <div id="top" class="page-head no-print">
     <span class="hero-badge">100% Client-Side &bull; Tanpa Backend</span>
-    <h1>Pengacak Kelompok &amp; Piket Kelas</h1>
+    <h1>Group Creator</h1>
     <!-- Subjudul selaras gaya Calculator UMKM -->
     <p class="hero-subtitle">Bagi kelompok dan jadwal piket secara adil tanpa pasangan berulang, siap kirim ke WhatsApp atau PDF.</p>
+  </div>
+
+  <!-- Pilihan mode dipindah ke bawah subjudul agar dipilih sebelum mengisi data -->
+  <div class="mode-switcher no-print" role="radiogroup" aria-label="Pilih mode pengacakan">
+    <label class="mode-pill">
+      <input type="radio" name="mode" value="kelompok" checked>
+      <span>Kelompok</span>
+    </label>
+    <label class="mode-pill">
+      <input type="radio" name="mode" value="piket">
+      <span>Piket mingguan</span>
+    </label>
+    <label class="mode-pill">
+      <input type="radio" name="mode" value="upacara">
+      <span>Upacara</span>
+    </label>
   </div>
 
   <main class="layout">
@@ -57,43 +73,75 @@
     <section class="panel no-print" aria-labelledby="h-input">
       <h2 id="h-input">1. Pengaturan</h2>
 
-      <label for="judul">Judul (muncul di pesan WhatsApp &amp; PDF)</label>
-      <input id="judul" type="text" maxlength="60" placeholder="Contoh: Kelompok Biologi XI-3">
+      <!-- Semua input khusus mode Kelompok & Piket mingguan (disembunyikan saat mode Upacara) -->
+      <div id="wrap-umum">
+        <label for="judul">Judul (muncul di pesan WhatsApp &amp; PDF)</label>
+        <input id="judul" type="text" maxlength="60" placeholder="Contoh: Kelompok Biologi XI-3">
 
-      <label for="nama">Daftar nama (satu nama per baris)</label>
-      <textarea id="nama" rows="9" placeholder="Andi&#10;Budi&#10;Citra&#10;Dewi"></textarea>
-      <p class="hint mono" id="info-nama">0 nama aktif</p>
+        <label for="nama">Daftar nama (satu nama per baris)</label>
+        <textarea id="nama" rows="9" placeholder="Andi&#10;Budi&#10;Citra&#10;Dewi"></textarea>
+        <p class="hint mono" id="info-nama">0 nama aktif</p>
 
-      <label for="absen">Tidak hadir hari ini (opsional, satu per baris — tambah alasan pakai "kutip", (kurung), atau " - ")</label>
-      <textarea id="absen" rows="2" placeholder="Contoh:&#10;Budi &quot;izin&quot;&#10;Citra (sakit)"></textarea>
+        <label for="absen">Tidak hadir hari ini (opsional, satu per baris — tambah alasan pakai "kutip", (kurung), atau " - ")</label>
+        <textarea id="absen" rows="2" placeholder="Contoh:&#10;Budi &quot;izin&quot;&#10;Citra (sakit)"></textarea>
 
-      <fieldset>
-        <legend>Mode</legend>
-        <label class="inline"><input type="radio" name="mode" value="kelompok" checked> Kelompok</label>
-        <label class="inline"><input type="radio" name="mode" value="piket"> Piket mingguan</label>
-      </fieldset>
+        <div id="opsi-kelompok">
+          <fieldset>
+            <legend>Pembagian</legend>
+            <label class="inline"><input type="radio" name="by" value="jumlah" checked> Jumlah kelompok</label>
+            <label class="inline"><input type="radio" name="by" value="isi"> Anggota per kelompok</label>
+            <label for="nilai">Nilai</label>
+            <input id="nilai" type="number" min="1" max="50" value="6">
+          </fieldset>
+        </div>
 
-      <div id="opsi-kelompok">
-        <fieldset>
-          <legend>Pembagian</legend>
-          <label class="inline"><input type="radio" name="by" value="jumlah" checked> Jumlah kelompok</label>
-          <label class="inline"><input type="radio" name="by" value="isi"> Anggota per kelompok</label>
-          <label for="nilai">Nilai</label>
-          <input id="nilai" type="number" min="1" max="50" value="6">
-        </fieldset>
-      </div>
+        <div id="opsi-piket" hidden>
+          <fieldset>
+            <legend>Hari piket</legend>
+            <div class="days" id="hari"></div>
+          </fieldset>
+        </div>
 
-      <div id="opsi-piket" hidden>
-        <fieldset>
-          <legend>Hari piket</legend>
-          <div class="days" id="hari"></div>
-        </fieldset>
+        <!-- Dipakai untuk mode Kelompok maupun Piket mingguan -->
         <label for="tugas">Daftar tugas (satu per baris, opsional)</label>
         <textarea id="tugas" rows="4" placeholder="Menyapu lantai&#10;Menghapus papan tulis&#10;Membuang sampah"></textarea>
+
+        <label for="pisah">Jangan disatukan (opsional). Format: Nama A, Nama B. Satu aturan per baris.</label>
+        <textarea id="pisah" rows="3" placeholder="Andi, Budi"></textarea>
       </div>
 
-      <label for="pisah">Jangan disatukan (opsional). Format: Nama A, Nama B. Satu aturan per baris.</label>
-      <textarea id="pisah" rows="3" placeholder="Andi, Budi"></textarea>
+      <!-- Input khusus mode Upacara -->
+      <div id="opsi-upacara" hidden>
+        <label for="upacara-kelas">Kelas</label>
+        <input id="upacara-kelas" type="text" maxlength="30" placeholder="Contoh: XI-E">
+
+        <label for="upacara-tanggal">Tanggal Upacara</label>
+        <input id="upacara-tanggal" type="date">
+
+        <label for="nama-cowo">Daftar nama Laki-laki / Cowo (satu per baris)</label>
+        <textarea id="nama-cowo" rows="5" placeholder="Andi&#10;Budi&#10;Candra"></textarea>
+        <p class="hint mono" id="info-cowo">0 cowo</p>
+
+        <label for="nama-cewe">Daftar nama Perempuan / Cewe (satu per baris)</label>
+        <textarea id="nama-cewe" rows="5" placeholder="Ayu&#10;Citra&#10;Dewi"></textarea>
+        <p class="hint mono" id="info-cewe">0 cewe</p>
+
+        <fieldset>
+          <legend>Aturan Pleton 1, 2 &amp; 3</legend>
+          <label class="inline"><input type="radio" name="pleton-rule" value="campur" checked> Campur</label>
+          <label class="inline"><input type="radio" name="pleton-rule" value="cowo"> Full Cowo</label>
+          <label class="inline"><input type="radio" name="pleton-rule" value="cewe"> Full Cewe</label>
+        </fieldset>
+
+        <label for="upacara-pembina">Pembina Upacara (opsional, isi manual)</label>
+        <input id="upacara-pembina" type="text" maxlength="60" placeholder="Kosongkan jika belum ada">
+
+        <label for="upacara-lagu">Lagu Wajib Nasional (opsional)</label>
+        <input id="upacara-lagu" type="text" maxlength="80" placeholder="Contoh: Indonesia Raya">
+
+        <label for="upacara-link-lagu">Link / URL Lagu (opsional)</label>
+        <input id="upacara-link-lagu" type="url" placeholder="https://youtu.be/...">
+      </div>
 
       <div class="row">
         <button id="btn-acak" class="primary" type="button">Acak</button>
@@ -158,50 +206,63 @@
         <div class="guide-block">
           <h3>1. Langkah Cepat</h3>
           <ol>
-            <li>Isi <strong>Judul</strong> (opsional) supaya pesan WhatsApp dan nama file PDF rapi.</li>
-            <li>Masukkan <strong>Daftar nama</strong>, satu nama per baris.</li>
-            <li>Pilih mode <strong>Kelompok</strong> (jumlah kelompok atau anggota per kelompok) atau <strong>Piket mingguan</strong> (pilih hari dan tugas opsional).</li>
+            <li>Pilih mode di bagian atas (bawah subjudul): <strong>Kelompok</strong>, <strong>Piket mingguan</strong>, atau <strong>Upacara</strong>.</li>
+            <li>Isi data sesuai mode yang dipilih (kolom <strong>Judul</strong> dan <strong>Jangan disatukan</strong> hanya tampil pada mode Kelompok &amp; Piket mingguan).</li>
             <li>Tekan <strong>Acak</strong> untuk melihat pratinjau hasil. Jika belum cocok, tekan lagi setelah jeda selesai.</li>
-            <li>Tekan <strong>Kunci hasil</strong> agar susunan masuk ke riwayat dan putaran berikutnya menghindari pasangan yang sama.</li>
+            <li>Tekan <strong>Kunci hasil</strong> agar susunan masuk ke riwayat dan putaran berikutnya menghindari pengulangan.</li>
           </ol>
         </div>
 
         <div class="guide-block">
-          <h3>2. Siswa Tidak Hadir &amp; Alasan Izin</h3>
-          <p>Nama di kolom <strong>Tidak hadir hari ini</strong> tetap ikut masuk ke hasil dengan penanda miring/abu-abu (sehingga jumlah anggota tetap seimbang), tetapi <strong>tidak diberi tugas piket</strong> dan <strong>tidak dicatat ke riwayat</strong>.</p>
+          <h3>2. Mode Kelompok &amp; Piket Mingguan</h3>
+          <ul>
+            <li><strong>Kelompok:</strong> atur jumlah kelompok atau anggota per kelompok, plus <strong>Daftar tugas</strong> (opsional). Sistem otomatis memilih <strong>Ketua</strong> secara adil, menaruhnya di urutan paling atas dengan tanda stabilo, dan mencatat riwayat ketua agar semua anggota berkesempatan sama.</li>
+            <li><strong>Piket mingguan:</strong> pilih hari piket (Senin&ndash;Minggu) dan tambahkan <strong>Daftar tugas</strong> (opsional) untuk dibagi merata.</li>
+            <li><strong>Jangan disatukan:</strong> tulis pasangan yang ingin dipisahkan dengan koma atau titik koma, satu aturan per baris. Contoh: <code>Andi, Budi</code>.</li>
+          </ul>
+        </div>
+
+        <div class="guide-block">
+          <h3>3. Siswa Tidak Hadir &amp; Alasan Izin</h3>
+          <p>Berlaku pada mode <strong>Kelompok</strong> dan <strong>Piket mingguan</strong>. Nama di kolom <strong>Tidak hadir hari ini</strong> tetap masuk hitungan dengan penanda miring/abu-abu, tetapi <strong>tidak diberi tugas</strong>, <strong>tidak dipilih sebagai ketua</strong>, dan <strong>tidak dicatat ke riwayat</strong>.</p>
           <ul>
             <li>Dengan tanda kutip: <code>Budi "izin"</code> atau <code>Tiara "ga enak badan"</code></li>
             <li>Dengan tanda kurung: <code>Citra (sakit)</code></li>
             <li>Dengan tanda hubung berspasi: <code>Andi - izin keluarga</code></li>
-            <li>Tanpa alasan: <code>Dewi</code> (akan tampil sebagai <code>Dewi (tidak hadir)</code>)</li>
+            <li>Tanpa alasan: <code>Dewi</code> (tampil sebagai <code>Dewi (tidak hadir)</code>)</li>
           </ul>
-          <p class="guide-note">Walau nama siswa tersebut belum ditulis di <em>Daftar nama</em>, sistem tetap otomatis memasukkannya. Pencocokan nama tidak membedakan huruf besar/kecil.</p>
+          <p class="guide-note">Walau belum ditulis di <em>Daftar nama</em>, sistem tetap otomatis memasukkannya. Pencocokan nama tidak membedakan huruf besar/kecil.</p>
         </div>
 
         <div class="guide-block">
-          <h3>3. Aturan &ldquo;Jangan Disatukan&rdquo;</h3>
-          <p>Tulis pasangan yang ingin dipisahkan dengan koma atau titik koma, satu aturan per baris. Contoh: <code>Andi, Budi</code>.</p>
+          <h3>4. Mode Upacara</h3>
+          <ul>
+            <li>Masukkan <strong>Kelas</strong> dan <strong>Tanggal Upacara</strong>.</li>
+            <li>Isi daftar nama terpisah pada kolom <strong>Laki-laki / Cowo</strong> dan <strong>Perempuan / Cewe</strong> agar pembagian petugas sesuai ketentuan (huruf depan nama otomatis dirapikan jadi kapital).</li>
+            <li><strong>Pembagian wajib gender:</strong> Protokol &amp; Drigen (cewe), Doa, Pancasila &amp; Pemimpin Upacara (cowo), sedangkan UUD &amp; Janji Pelajar bebas.</li>
+            <li><strong>Aturan Pleton 1, 2 &amp; 3:</strong> pilih <em>Campur</em>, <em>Full Cowo</em>, atau <em>Full Cewe</em> sebelum mengacak.</li>
+            <li><strong>Opsional:</strong> isi manual <em>Pembina Upacara</em>, <em>Lagu Wajib Nasional</em>, serta <em>Link / URL Lagu</em> (link otomatis dilampirkan di akhir pesan WhatsApp).</li>
+          </ul>
         </div>
 
         <div class="guide-block">
-          <h3>4. Bagikan ke WhatsApp &amp; Simpan PDF</h3>
+          <h3>5. Bagikan ke WhatsApp &amp; Simpan PDF</h3>
           <ul>
             <li><strong>Salin untuk WhatsApp:</strong> menyalin format rapi siap tempel ke grup.</li>
             <li><strong>Kirim ke WhatsApp:</strong> membuka WhatsApp langsung dengan teks terisi.</li>
-            <li><strong>Simpan PDF:</strong> membuka tampilan cetak A4 rapi tanpa tombol/form — cukup pilih <em>&ldquo;Simpan sebagai PDF&rdquo;</em> pada dialog browser.</li>
+            <li><strong>Simpan PDF:</strong> membuka tampilan cetak A4 rapi tanpa tombol/form &mdash; pilih <em>&ldquo;Simpan sebagai PDF&rdquo;</em> pada dialog browser.</li>
           </ul>
         </div>
 
         <div class="guide-block">
-          <h3>5. Jeda 4 Detik &amp; Penyimpanan Lokal</h3>
+          <h3>6. Jeda 4 Detik &amp; Penyimpanan Lokal</h3>
           <ul>
-            <li>Semua tombol aksi punya <strong>jeda 4 detik</strong> anti-spam (tombol <strong>Acak</strong> dan <strong>Kunci hasil</strong> saling mengunci).</li>
+            <li>Semua tombol aksi memiliki <strong>jeda 4 detik</strong> anti-spam (tombol <strong>Acak</strong> dan <strong>Kunci hasil</strong> saling mengunci).</li>
             <li>Seluruh data dan riwayat disimpan lokal di browser perangkat ini (<code>localStorage</code>), tanpa server dan tanpa mengirim data ke mana pun.</li>
-            <li><strong>Reset riwayat</strong> menghapus catatan pasangan/kelompok/tugas tanpa menghapus daftar nama.</li>
+            <li><strong>Reset riwayat</strong> menghapus riwayat pada mode yang sedang aktif tanpa menghapus daftar nama.</li>
           </ul>
         </div>
       </div>
-
       <div class="modal-footer">
         <button id="btn-ok-panduan" class="primary" type="button">Mengerti, Tutup</button>
       </div>
