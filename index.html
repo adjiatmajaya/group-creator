@@ -8,6 +8,9 @@
   <link rel="icon" type="image/png" href="https://adjiatmajaya.github.io/assets/logo-jaya-icon.png">
   <link rel="apple-touch-icon" href="https://adjiatmajaya.github.io/assets/logo-jaya-icon.png">
   <link rel="stylesheet" href="style.css">
+  <link rel="apple-touch-icon" href="https://adjiatmajaya.github.io/assets/apk-logo.png">
+  <link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#0b1620">
 </head>
 <body>
   <!-- Area pop up pesan (toast), disembunyikan saat cetak/PDF -->
@@ -278,5 +281,10 @@
   <button id="btn-top" class="back-to-top no-print" type="button" aria-label="Kembali ke atas" title="Kembali ke atas" hidden>&uarr;</button>
 
   <script src="script.js"></script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
+  }
+</script>
 </body>
 </html>

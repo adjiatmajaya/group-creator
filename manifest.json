@@ -1,0 +1,22 @@
+{
+  "name": "Group Creator",
+  "short_name": "Group Creator",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1620",
+  "theme_color": "#0b1620",
+  "icons": [
+    {
+      "src": "https://adjiatmajaya.github.io/assets/apk-logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://adjiatmajaya.github.io/assets/apk-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
