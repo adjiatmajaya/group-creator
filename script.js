@@ -21,8 +21,6 @@
     { key: 'pleton3', label: 'Pleton 3', rule: 'pleton' },
     { key: 'drigen', label: 'Drigen', rule: 'cewe' }
   ];
-
-// Nama yang tidak boleh dipilih untuk peran tertentu (tulis huruf kecil semua)
   const UPACARA_EXCLUDED = {
     pemimpin: ['jaya', 'muhamad adji atmajaya', 'adji', 'atmajaya', 'atma', 'muhamad']
   };
