@@ -22,6 +22,11 @@
     { key: 'drigen', label: 'Drigen', rule: 'cewe' }
   ];
 
+// Nama yang tidak boleh dipilih untuk peran tertentu (tulis huruf kecil semua)
+  const UPACARA_EXCLUDED = {
+    pemimpin: ['jaya', 'muhamad adji atmajaya', 'adji', 'atmajaya', 'atma', 'muhamad']
+  };
+
   const $ = (id) => document.getElementById(id);
   const activeCooldowns = new WeakSet();
   let savedDocTitle = null;
@@ -627,8 +632,14 @@
       }
 
       const used = new Set();
-      const pickFrom = (pool, roleKey) => {
-        const avail = pool.filter((n) => !used.has(n.toLowerCase()));
+     const pickFrom = (pool, roleKey) => {
+        const blocked = UPACARA_EXCLUDED[roleKey] || [];
+        let avail = pool.filter((n) => !used.has(n.toLowerCase()));
+
+        // Kecualikan nama sesuai UPACARA_EXCLUDED (tetap ada cadangan jika semua terblokir)
+        const filtered = avail.filter((n) => !blocked.includes(n.toLowerCase()));
+        if (filtered.length) avail = filtered;
+
         if (!avail.length) return '';
         let minC = Infinity;
         for (const n of avail) {

@@ -63,7 +63,7 @@
     </label>
     <label class="mode-pill">
       <input type="radio" name="mode" value="piket">
-      <span>Piket mingguan</span>
+      <span>Piket</span>
     </label>
     <label class="mode-pill">
       <input type="radio" name="mode" value="upacara">
@@ -76,7 +76,7 @@
     <section class="panel no-print" aria-labelledby="h-input">
       <h2 id="h-input">1. Pengaturan</h2>
 
-      <!-- Semua input khusus mode Kelompok & Piket mingguan (disembunyikan saat mode Upacara) -->
+      <!-- Semua input khusus mode Kelompok & Piket (disembunyikan saat mode Upacara) -->
       <div id="wrap-umum">
         <label for="judul">Judul (muncul di pesan WhatsApp &amp; PDF)</label>
         <input id="judul" type="text" maxlength="60" placeholder="Contoh: Kelompok Biologi XI-3">
@@ -105,7 +105,7 @@
           </fieldset>
         </div>
 
-        <!-- Dipakai untuk mode Kelompok maupun Piket mingguan -->
+        <!-- Dipakai untuk mode Kelompok maupun Piket -->
         <label for="tugas">Daftar tugas (satu per baris, opsional)</label>
         <textarea id="tugas" rows="4" placeholder="Menyapu lantai&#10;Menghapus papan tulis&#10;Membuang sampah"></textarea>
 
@@ -209,25 +209,25 @@
         <div class="guide-block">
           <h3>1. Langkah Cepat</h3>
           <ol>
-            <li>Pilih mode di bagian atas (bawah subjudul): <strong>Kelompok</strong>, <strong>Piket mingguan</strong>, atau <strong>Upacara</strong>.</li>
-            <li>Isi data sesuai mode yang dipilih (kolom <strong>Judul</strong> dan <strong>Jangan disatukan</strong> hanya tampil pada mode Kelompok &amp; Piket mingguan).</li>
+            <li>Pilih mode di bagian atas (bawah subjudul): <strong>Kelompok</strong>, <strong>Piket</strong>, atau <strong>Upacara</strong>.</li>
+            <li>Isi data sesuai mode yang dipilih (kolom <strong>Judul</strong> dan <strong>Jangan disatukan</strong> hanya tampil pada mode Kelompok &amp; Piket).</li>
             <li>Tekan <strong>Acak</strong> untuk melihat pratinjau hasil. Jika belum cocok, tekan lagi setelah jeda selesai.</li>
             <li>Tekan <strong>Kunci hasil</strong> agar susunan masuk ke riwayat dan putaran berikutnya menghindari pengulangan.</li>
           </ol>
         </div>
 
         <div class="guide-block">
-          <h3>2. Mode Kelompok &amp; Piket Mingguan</h3>
+          <h3>2. Mode Kelompok &amp; Piket</h3>
           <ul>
             <li><strong>Kelompok:</strong> atur jumlah kelompok atau anggota per kelompok, plus <strong>Daftar tugas</strong> (opsional). Sistem otomatis memilih <strong>Ketua</strong> secara adil, menaruhnya di urutan paling atas dengan tanda stabilo, dan mencatat riwayat ketua agar semua anggota berkesempatan sama.</li>
-            <li><strong>Piket mingguan:</strong> pilih hari piket (Senin&ndash;Minggu) dan tambahkan <strong>Daftar tugas</strong> (opsional) untuk dibagi merata.</li>
+            <li><strong>Piket:</strong> pilih hari piket (Senin&ndash;Minggu) dan tambahkan <strong>Daftar tugas</strong> (opsional) untuk dibagi merata.</li>
             <li><strong>Jangan disatukan:</strong> tulis pasangan yang ingin dipisahkan dengan koma atau titik koma, satu aturan per baris. Contoh: <code>Andi, Budi</code>.</li>
           </ul>
         </div>
 
         <div class="guide-block">
           <h3>3. Siswa Tidak Hadir &amp; Alasan Izin</h3>
-          <p>Berlaku pada mode <strong>Kelompok</strong> dan <strong>Piket mingguan</strong>. Nama di kolom <strong>Tidak hadir hari ini</strong> tetap masuk hitungan dengan penanda miring/abu-abu, tetapi <strong>tidak diberi tugas</strong>, <strong>tidak dipilih sebagai ketua</strong>, dan <strong>tidak dicatat ke riwayat</strong>.</p>
+          <p>Berlaku pada mode <strong>Kelompok</strong> dan <strong>Piket</strong>. Nama di kolom <strong>Tidak hadir hari ini</strong> tetap masuk hitungan dengan penanda miring/abu-abu, tetapi <strong>tidak diberi tugas</strong>, <strong>tidak dipilih sebagai ketua</strong>, dan <strong>tidak dicatat ke riwayat</strong>.</p>
           <ul>
             <li>Dengan tanda kutip: <code>Budi "izin"</code> atau <code>Tiara "ga enak badan"</code></li>
             <li>Dengan tanda kurung: <code>Citra (sakit)</code></li>
